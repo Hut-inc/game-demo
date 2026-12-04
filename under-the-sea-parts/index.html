@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f7fb">
+<title>Under the Sea — Parts</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  body {
+    background:
+      radial-gradient(80% 50% at 70% 0%, rgba(255, 255, 255, 0.7), transparent 60%),
+      linear-gradient(180deg, #f7fbfe 0%, #e7f0f7 40%, #f6f8fb 100%);
+  }
+  .bokeh { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .bokeh i {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--s);
+    height: var(--s);
+    margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+    border-radius: 50%;
+    background: radial-gradient(circle,
+      rgba(255, 255, 255, var(--a)) 0%,
+      rgba(255, 255, 255, calc(var(--a) * 0.72)) 46%,
+      rgba(232, 244, 252, calc(var(--a) * 0.45)) 68%,
+      rgba(255, 255, 255, 0) 74%);
+    animation: drift var(--d) ease-in-out infinite alternate;
+    animation-delay: var(--delay);
+  }
+  @keyframes drift {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(var(--dx), var(--dy), 0); }
+  }
+  .wrap { position: relative; z-index: 1; }
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 12vh 8vw 10vh;
+  }
+  .hero .kicker {
+    margin: 0 0 28px;
+    font-family: var(--display);
+    font-size: 12px;
+    letter-spacing: 0.42em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .hero h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(64px, 9vw, 128px);
+    line-height: 0.88;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+  .hero .sub {
+    margin: 28px 0 0;
+    font-family: var(--display);
+    font-size: 13px;
+    letter-spacing: 0.46em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .hero .rule {
+    width: 36px;
+    height: 1px;
+    margin: 28px 0;
+    background: var(--ink);
+    opacity: 0.35;
+  }
+  .hero .lead {
+    max-width: 34em;
+    margin: 0;
+    font-size: 15px;
+    line-height: 2.15;
+    color: var(--ink);
+  }
+  .hero .home {
+    margin-top: 36px;
+    font-family: var(--display);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink-soft);
+  }
+  .hero .home:hover { color: var(--ink); }
+  .gallery {
+    list-style: none;
+    margin: 0;
+    padding: 0 6vw 12vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px 36px;
+  }
+  .card { display: flex; flex-direction: column; min-width: 0; }
+  .frame {
+    position: relative;
+    aspect-ratio: 16 / 11;
+    background: #f7fbfe;
+    border: 1px solid rgba(26, 39, 64, 0.1);
+    overflow: hidden;
+  }
+  .frame iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    pointer-events: none;
+    background: #f7fbfe;
+  }
+  .frame .open {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 14px 16px;
+    text-decoration: none;
+    font-family: var(--display);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .frame .open span {
+    background: rgba(255, 255, 255, 0.72);
+    padding: 6px 10px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .frame:hover .open span,
+  .frame:focus-within .open span { opacity: 1; }
+  .copy { padding: 18px 2px 0; }
+  .copy .num {
+    margin: 0 0 6px;
+    font-family: var(--display);
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    color: var(--ink-soft);
+  }
+  .copy h2 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+  }
+  .copy .en {
+    margin: 0 0 10px;
+    font-family: var(--display);
+    font-size: 13px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .copy p { margin: 0; font-size: 14px; line-height: 1.95; }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+  }
+  .meta b { font-weight: 500; color: var(--ink); margin-right: 4px; }
+  .foot {
+    padding: 0 8vw 48px;
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--ink-soft);
+  }
+  @media (max-width: 800px) {
+    .hero { min-height: 92vh; padding: 14vh 22px 8vh; }
+    .hero h1 { font-size: 64px; }
+    .gallery { grid-template-columns: 1fr; gap: 36px; padding: 0 18px 64px; }
+    .frame .open span { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bokeh i { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="bokeh" aria-hidden="true">
+    <i style="--x:12%;--y:22%;--s:220px;--a:.85;--d:16s;--delay:-2s;--dx:18px;--dy:-24px"></i>
+    <i style="--x:78%;--y:16%;--s:280px;--a:.7;--d:22s;--delay:-6s;--dx:-22px;--dy:16px"></i>
+    <i style="--x:64%;--y:48%;--s:160px;--a:.55;--d:14s;--delay:-1s;--dx:12px;--dy:-18px"></i>
+    <i style="--x:30%;--y:70%;--s:340px;--a:.45;--d:26s;--delay:-8s;--dx:-16px;--dy:20px"></i>
+    <i style="--x:88%;--y:72%;--s:200px;--a:.6;--d:18s;--delay:-4s;--dx:14px;--dy:-12px"></i>
+    <i style="--x:46%;--y:28%;--s:120px;--a:.5;--d:12s;--delay:-3s;--dx:-10px;--dy:14px"></i>
+    <i style="--x:18%;--y:46%;--s:90px;--a:.65;--d:15s;--delay:-7s;--dx:16px;--dy:10px"></i>
+    <i style="--x:54%;--y:84%;--s:240px;--a:.4;--d:20s;--delay:-5s;--dx:20px;--dy:-16px"></i>
+    <i style="--x:8%;--y:86%;--s:150px;--a:.5;--d:17s;--delay:-9s;--dx:8px;--dy:-20px"></i>
+  </div>
+  <div class="wrap">
+    <header class="hero">
+      <p class="kicker">Parts Library</p>
+      <h1>Under<br>the Sea</h1>
+      <p class="sub">In White</p>
+      <div class="rule"></div>
+      <p class="lead">海底に沈んだ、白い部屋。<br>光の玉、水面、プリズム。<br>コレクションのページに重ねられる仕掛けを、十一個置いています。<br>気に入った番号を教えてください。カードを開くと、その場で触れます。</p>
+      <a class="home" href="../">Top demo</a>
+    </header>
+    <ol class="gallery">
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/01-orbs.html?embed=1" title="光の泡のプレビュー"></iframe>
+          <a class="open" href="parts/01-orbs.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">01</p>
+          <h2>光の泡</h2>
+          <p class="en">Glass orbs</p>
+          <p>立ち上がるガラスの球体と、ピントの外れた光の玉。触れると、小さく弾けます。隣は、別の作り方です。</p>
+          <div class="meta"><span><b>難易度</b>中</span><span><b>負荷</b>軽</span><span><b>モバイル</b>タップ</span><span><b>Shopify</b>しやすい</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/11-glass-gpt.html?embed=1" title="GPT制作のガラスの泡のプレビュー"></iframe>
+          <a class="open" href="parts/11-glass-gpt.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">11 · GPT制作</p>
+          <h2>ガラスの泡</h2>
+          <p class="en">Glass bubbles</p>
+          <p>白いヒーローの上を、中まで屈折するガラスの泡が昇ります。01と並べて見てください。</p>
+          <div class="meta"><span><b>難易度</b>中</span><span><b>負荷</b>軽〜中</span><span><b>モバイル</b>タップ</span><span><b>Shopify</b>しやすい</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/02-bokeh.html?embed=1" title="ボケの光のプレビュー"></iframe>
+          <a class="open" href="parts/02-bokeh.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">02</p>
+          <h2>ボケの光</h2>
+          <p class="en">Bokeh field</p>
+          <p>白い水面に浮かぶ、大きな光の玉。視線の位置で、奥行きがわずかに動きます。</p>
+          <div class="meta"><span><b>難易度</b>低</span><span><b>負荷</b>軽</span><span><b>モバイル</b>指で視差</span><span><b>Shopify</b>しやすい</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/03-caustics.html?embed=1" title="シーツの光のプレビュー"></iframe>
+          <a class="open" href="parts/03-caustics.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">03</p>
+          <h2>シーツの光</h2>
+          <p class="en">Caustics</p>
+          <p>白い布の上を、水底の光がゆっくり渡ります。商品を置く背景に。</p>
+          <div class="meta"><span><b>難易度</b>中</span><span><b>負荷</b>軽〜中</span><span><b>モバイル</b>自動</span><span><b>Shopify</b>しやすい</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/04-ripple.html?embed=1" title="水面の輪のプレビュー"></iframe>
+          <a class="open" href="parts/04-ripple.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">04</p>
+          <h2>水面の輪</h2>
+          <p class="en">Soft ripple</p>
+          <p>触れた場所から、やわらかい輪が広がります。白い水面のハイライトだけ。</p>
+          <div class="meta"><span><b>難易度</b>中</span><span><b>負荷</b>軽</span><span><b>モバイル</b>タップ</span><span><b>Shopify</b>しやすい</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/05-refraction.html?embed=1" title="水ごしの像のプレビュー"></iframe>
+          <a class="open" href="parts/05-refraction.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">05</p>
+          <h2>水ごしの像</h2>
+          <p class="en">Refraction</p>
+          <p>商品画像の上で、水の屈折と薄い色収差がゆらぎます。指を置くとレンズになります。</p>
+          <div class="meta"><span><b>難易度</b>中〜高</span><span><b>負荷</b>中</span><span><b>モバイル</b>タッチ</span><span><b>Shopify</b>しやすい</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/06-prism.html?embed=1" title="プリズムのプレビュー"></iframe>
+          <a class="open" href="parts/06-prism.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">06</p>
+          <h2>プリズム</h2>
+          <p class="en">Light leak</p>
+          <p>オーロラのような、薄い光の漏れ。角度で、桃と水と銀が移ります。</p>
+          <div class="meta"><span><b>難易度</b>低</span><span><b>負荷</b>軽</span><span><b>モバイル</b>指で寄る</span><span><b>Shopify</b>しやすい</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/07-drift.html?embed=1" title="漂うもののプレビュー"></iframe>
+          <a class="open" href="parts/07-drift.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">07</p>
+          <h2>漂うもの</h2>
+          <p class="en">Drifting cloth</p>
+          <p>オーガンジーと花びらが、スクロールの速さに合わせてゆっくり揺れます。</p>
+          <div class="meta"><span><b>難易度</b>低〜中</span><span><b>負荷</b>軽</span><span><b>モバイル</b>スクロール</span><span><b>Shopify</b>条件つき</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/08-descent.html?embed=1" title="水面から底へのプレビュー"></iframe>
+          <a class="open" href="parts/08-descent.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">08</p>
+          <h2>水面から底へ</h2>
+          <p class="en">Descent</p>
+          <p>スクロールすると、白い水面から、白い部屋の底へ降りていきます。</p>
+          <div class="meta"><span><b>難易度</b>中</span><span><b>負荷</b>軽</span><span><b>モバイル</b>スクロール</span><span><b>Shopify</b>条件つき</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/09-cart.html?embed=1" title="カートの泡のプレビュー"></iframe>
+          <a class="open" href="parts/09-cart.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">09</p>
+          <h2>カートの泡</h2>
+          <p class="en">Add to cart</p>
+          <p>カートに入れる瞬間、小さな泡が弾けて、数がひとつ増えます。</p>
+          <div class="meta"><span><b>難易度</b>低</span><span><b>負荷</b>軽</span><span><b>モバイル</b>ボタン</span><span><b>Shopify</b>しやすい</span></div>
+        </div>
+      </li>
+      <li class="card">
+        <div class="frame">
+          <iframe data-src="parts/10-dive.html?embed=1" title="潜るのプレビュー"></iframe>
+          <a class="open" href="parts/10-dive.html"><span>Open</span></a>
+        </div>
+        <div class="copy">
+          <p class="num">10</p>
+          <h2>潜る</h2>
+          <p class="en">Dive</p>
+          <p>開いたとき、水面をくぐって部屋に入る。あとに、光の筋が残ります。</p>
+          <div class="meta"><span><b>難易度</b>中</span><span><b>負荷</b>軽</span><span><b>モバイル</b>短い演出</span><span><b>Shopify</b>条件つき</span></div>
+        </div>
+      </li>
+    </ol>
+    <p class="foot">外部のライブラリは使っていません。動きを減らす設定では、アニメーションを止めて静止させます。各パーツは単体のHTMLで、Shopifyのテーマセクションへ移せます。詳しい実装メモは、開いた先にあります。</p>
+  </div>
+<script>
+(function () {
+  var frames = document.querySelectorAll('.frame');
+  if (!('IntersectionObserver' in window)) {
+    frames.forEach(function (frame) {
+      var f = frame.querySelector('iframe');
+      f.src = f.dataset.src;
+    });
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      var f = en.target.querySelector('iframe');
+      if (!f) return;
+      if (en.isIntersecting) {
+        if (!f.getAttribute('src')) f.src = f.dataset.src;
+        if (f.contentWindow) f.contentWindow.postMessage({ uts: true }, location.origin);
+      } else if (f.contentWindow && f.getAttribute('src')) {
+        f.contentWindow.postMessage({ uts: false }, location.origin);
+      }
+    });
+  }, { rootMargin: '240px 0px' });
+  frames.forEach(function (frame) { io.observe(frame); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+/* Under the Sea / In White — shared chrome for the parts library.
+   Each part keeps its own effect CSS and JS in the HTML file so it can be
+   lifted into a Shopify section without this file. */
+
+:root {
+  --paper: #f4f7fb;
+  --paper-2: #ffffff;
+  --ice: #e4eef6;
+  --mist: #d5e3ee;
+  --ink: #1a2740;
+  --ink-soft: #5c7086;
+  --line: rgba(26, 39, 64, 0.12);
+  --display: "Didot", "Bodoni MT", "Bodoni 72", "Noto Serif Display", "Iowan Old Style", Palatino, "Palatino Linotype", "Times New Roman", serif;
+  --mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif CJK JP", "Noto Serif JP", Palatino, "Palatino Linotype", serif;
+  --stage-h: 100vh;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { background: var(--paper); color: var(--ink); }
+body {
+  min-height: 100vh;
+  font-family: var(--mincho);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "palt";
+}
+button, input { font-family: inherit; }
+a { color: inherit; }
+button { cursor: pointer; }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.72fr);
+  min-height: 100vh;
+}
+
+.stage {
+  position: relative;
+  min-height: var(--stage-h);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.back {
+  position: absolute;
+  z-index: 6;
+  top: 18px;
+  left: 20px;
+  font-family: var(--display);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  opacity: 0.62;
+}
+.back:hover { opacity: 1; }
+
+.notes {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 56px 40px 64px;
+  background: rgba(244, 247, 251, 0.9);
+  border-left: 1px solid var(--line);
+}
+.notes .kicker {
+  margin: 0 0 14px;
+  font-family: var(--display);
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.notes h1 {
+  margin: 0 0 16px;
+  font-family: var(--mincho);
+  font-weight: 500;
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+}
+.notes .one {
+  margin: 0;
+  max-width: 28em;
+  font-size: 15px;
+  line-height: 2;
+  color: var(--ink);
+}
+.facts {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+}
+.facts li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+.facts b {
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-soft);
+}
+
+/* Pale bedroom, reused by overlays that need a place to live. */
+.room {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 50% at 18% 8%, rgba(255, 255, 255, 0.85), transparent 60%),
+    radial-gradient(50% 40% at 80% 0%, rgba(255, 255, 255, 0.7), transparent 55%),
+    linear-gradient(180deg, #d5e6f2 0%, #f4f8fb 38%, #f7f5f2 100%);
+}
+.room .window {
+  position: absolute;
+  top: 6%;
+  left: 9%;
+  width: 30%;
+  height: 36%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.08));
+  filter: blur(2px);
+}
+.room .curtain {
+  position: absolute;
+  top: -4%;
+  left: 8%;
+  width: 34%;
+  height: 70%;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.55) 40%, rgba(226, 238, 246, 0.18) 70%, rgba(255, 255, 255, 0.4));
+  filter: blur(0.3px);
+  transform-origin: top center;
+  animation: curtain 11s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.room .bed {
+  position: absolute;
+  left: 6%;
+  right: 8%;
+  bottom: 0;
+  height: 46%;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.65) 18%, #fdfdfc 40%, #f3f6f8);
+  border-radius: 40% 40% 0 0 / 18% 18% 0 0;
+  box-shadow: 0 -20px 50px rgba(150, 175, 195, 0.12);
+}
+.room .sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22%;
+  bottom: 0;
+  background:
+    linear-gradient(180deg, transparent, rgba(198, 214, 224, 0.35) 42%, transparent 50%),
+    linear-gradient(180deg, transparent 64%, rgba(186, 204, 214, 0.28) 76%, transparent 84%),
+    linear-gradient(90deg, rgba(190, 208, 218, 0.2), transparent 14%, transparent 86%, rgba(190, 208, 218, 0.16));
+}
+.room .pillow {
+  position: absolute;
+  left: 12%;
+  bottom: 58%;
+  width: 30%;
+  height: 22%;
+  border-radius: 46%;
+  background: linear-gradient(180deg, #ffffff, #eef3f7);
+  box-shadow: 0 14px 30px rgba(140, 165, 185, 0.16), inset 0 -8px 16px rgba(190, 210, 220, 0.25);
+}
+.room .glass {
+  position: absolute;
+  right: 18%;
+  bottom: 28%;
+  width: 46px;
+  height: 64px;
+  border-radius: 40% 40% 36% 36%;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.15), rgba(190, 220, 235, 0.28), rgba(255, 255, 255, 0.55), rgba(180, 210, 225, 0.2));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 10px 18px rgba(140, 165, 185, 0.12);
+}
+.room .glass::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  top: 12%;
+  width: 16%;
+  height: 46%;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+@keyframes curtain {
+  from { transform: skewX(-1.2deg) translateX(0); }
+  to { transform: skewX(1.6deg) translateX(8px); }
+}
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+  .stage { min-height: 72vh; }
+  .notes {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 32px 22px 56px;
+  }
+  .facts li { grid-template-columns: 68px 1fr; }
+}
+
+html.embed body { overflow: hidden; background: transparent; }
+html.embed .layout { display: block; min-height: 100vh; }
+html.embed .notes,
+html.embed .back { display: none; }
+html.embed .stage { min-height: 100vh; height: 100vh; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}

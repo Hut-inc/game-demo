@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fafbfa">
+<title>ガラスの泡 — Under the Sea Parts</title>
+<link rel="stylesheet" href="../shared.css">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<style>
+  /* Shopify: map theme settings onto these variables. */
+  .hero {
+    --paper: #fafbfa;
+    --ice: #dcecf0;
+    --ink: #43575c;
+    --rim-opacity: 0.72;
+    --light-opacity: 0.55;
+    --hero-height: min(820px, 88svh);
+    --bubble-density: 15;
+    --bubble-density-mobile: 9;
+    --bubble-min-radius: 9;
+    --bubble-max-radius: 49;
+    --bubble-speed: 1;
+    --bubble-opacity: 1;
+    --bubble-refraction: 0.32;
+    --burst-duration: 0.72;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 620px;
+    height: var(--hero-height);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    background:
+      radial-gradient(ellipse at 74% 12%, #fff 0%, transparent 55%),
+      linear-gradient(125deg, #fdfdfb 15%, #edf5f5 55%, #fafbfa 90%);
+    color: var(--ink);
+    font-family: "Times New Roman", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+  }
+  .layout.part-wide { display: block; }
+  .layout.part-wide .stage { min-height: 0; }
+  .layout.part-wide .back { position: absolute; z-index: 6; }
+  .layout.part-wide .notes {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    max-width: 760px;
+  }
+  .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .copy { padding: clamp(28px, 8vw, 130px); position: relative; z-index: 2; }
+  .eyebrow {
+    font-family: var(--display);
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+  .hero h1 {
+    font-family: var(--display);
+    font-size: clamp(53px, 7.5vw, 112px);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    margin: 0;
+    color: #24343a;
+  }
+  .hero h1 em {
+    font-style: italic;
+    font-weight: 400;
+    display: block;
+    margin-top: 12px;
+    font-size: 0.62em;
+    letter-spacing: 0.01em;
+  }
+  .hero p { font-size: 15px; line-height: 1.9; letter-spacing: 0.04em; }
+  .cta {
+    display: inline-block;
+    border-bottom: 1px solid currentColor;
+    padding: 12px 0;
+    margin-top: 18px;
+    font-family: var(--display);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+  .glass {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    opacity: var(--rim-opacity);
+    touch-action: manipulation;
+  }
+  .hint {
+    position: absolute;
+    bottom: 22px;
+    right: 24px;
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: #526d76;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .controls {
+    position: absolute;
+    bottom: 16px;
+    left: 22px;
+    z-index: 5;
+  }
+  .controls button {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid #b9cbd0;
+    color: #43575c;
+    padding: 0 14px;
+    min-height: 44px;
+    font-family: var(--mincho);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+  }
+  .footer {
+    padding: 28px 24px 8px;
+    text-align: center;
+    font-family: var(--display);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .light { opacity: var(--light-opacity); }
+  html.embed .footer { display: none; }
+  html.embed .hero { height: 100%; min-height: 100%; }
+  @media (max-width: 800px) {
+    .hero {
+      height: max(670px, 86svh);
+      min-height: 0;
+      display: block;
+    }
+    .copy { padding: 72px 28px 0; }
+    .hero h1 { font-size: clamp(52px, 14vw, 78px); }
+    .hero p { font-size: 14px; }
+    .hint { right: 16px; bottom: 22px; }
+    .controls { left: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout part-wide">
+  <section class="stage">
+    <a class="back" href="../index.html">Parts</a>
+    <section class="hero" id="hero" aria-label="ガラスの泡">
+      <svg class="scene" id="scene" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="silk" x1="0" y1="0" x2="1" y2=".8">
+            <stop stop-color="#e2e9e9"/>
+            <stop offset=".26" stop-color="#fff"/>
+            <stop offset=".48" stop-color="#e9eeee"/>
+            <stop offset=".68" stop-color="#fff"/>
+            <stop offset="1" stop-color="#dce6e8"/>
+          </linearGradient>
+          <linearGradient id="sheet" x2=".3" y2="1">
+            <stop stop-color="#fff"/>
+            <stop offset=".5" stop-color="#f0f4f4"/>
+            <stop offset="1" stop-color="#d9e5e7"/>
+          </linearGradient>
+          <radialGradient id="halo">
+            <stop stop-color="white"/>
+            <stop offset="1" stop-color="white" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="blur"><feGaussianBlur stdDeviation="23"/></filter>
+          <filter id="shadow"><feGaussianBlur stdDeviation="12"/></filter>
+          <linearGradient id="ray">
+            <stop stop-color="#fff" stop-opacity=".9"/>
+            <stop offset="1" stop-color="#d7eef5" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="850" cy="360" rx="390" ry="390" fill="url(#halo)"/>
+        <g class="light" filter="url(#blur)">
+          <path d="M620 -80 L780 -80 1120 670 900 680Z" fill="url(#ray)"/>
+          <path d="M910 -100 L980 -100 720 680 600 680Z" fill="url(#ray)"/>
+          <path d="M1130 20 Q780 260 1190 440" fill="none" stroke="#c6e6ed" stroke-width="35"/>
+        </g>
+        <g id="product">
+          <ellipse cx="850" cy="653" rx="300" ry="48" fill="#a1b9c0" opacity=".22" filter="url(#shadow)"/>
+          <path d="M510 570 Q720 500 1200 560 L1200 760 465 760Z" fill="url(#sheet)"/>
+          <path d="M520 596 Q730 545 900 610 T1200 620 M485 690 Q740 615 940 700 T1250 700" fill="none" stroke="#b9cbd0" stroke-opacity=".28" stroke-width="3"/>
+          <path d="M788 183 Q812 235 839 252 Q870 230 895 183 L912 186 Q900 256 917 297 Q939 350 928 396 Q947 500 1043 621 Q946 671 812 654 Q697 658 655 620 Q749 490 766 394 Q751 340 778 294 Q797 250 771 186Z" fill="#9fb8be" opacity=".22" filter="url(#shadow)" transform="translate(10 14)"/>
+          <path d="M788 183 Q812 235 839 252 Q870 230 895 183 L912 186 Q900 256 917 297 Q939 350 928 396 Q947 500 1043 621 Q946 671 812 654 Q697 658 655 620 Q749 490 766 394 Q751 340 778 294 Q797 250 771 186Z" fill="url(#silk)" stroke="#e0e7e7"/>
+          <g fill="none" stroke="#a9bfc4" stroke-opacity=".28">
+            <path d="M781 304 Q827 338 917 297 M766 394 Q840 415 928 396 M798 412 Q787 531 734 642 M841 413 Q817 520 825 653 M891 408 Q903 531 966 646"/>
+            <path d="M788 183 Q812 235 839 252 Q870 230 895 183" stroke="#fff" stroke-width="3"/>
+          </g>
+        </g>
+      </svg>
+      <div class="copy">
+        <div class="eyebrow">A quiet world beneath</div>
+        <h1>Under the sea<em>In white.</em></h1>
+        <p>光がほどける、白の世界。<br>Weightless moments, captured in silk.</p>
+        <a class="cta" href="#notes">Read the notes</a>
+      </div>
+      <canvas class="glass" id="glass" aria-hidden="true"></canvas>
+      <div class="controls">
+        <button id="toggle" type="button" aria-pressed="false">動きを止める</button>
+      </div>
+      <p class="hint">泡に触れる</p>
+    </section>
+    <p class="footer">In White — collection preview</p>
+  </section>
+  <aside class="notes" id="notes">
+    <p class="kicker">11 — Glass bubbles · GPT制作</p>
+    <h1>ガラスの泡</h1>
+    <p class="one">白いヒーローの上を、中まで屈折するガラスの泡が昇ります。01の光の泡と、見比べてください。</p>
+    <ul class="facts">
+      <li><b>難易度</b><span>中。泡の絵は一度作って使い回し、円の中だけ背景をずらして屈折に見せます。</span></li>
+      <li><b>負荷</b><span>軽から中。粒は広い画面で15、狭い画面で9。画面の外では止まります。数と速さは、このパートのCSS変数で変えられます。</span></li>
+      <li><b>モバイル</b><span>タップではじけます。ヒーローは縦に積み、ボタンは44px以上です。</span></li>
+      <li><b>Shopify</b><span>しやすい。ヒーローセクションにできます。密度、半径、速さ、屈折、光の強さは CSS 変数（--bubble-density ほか）です。動きを減らす設定では、泡は止まったままです。</span></li>
+    </ul>
+  </aside>
+</div>
+<script>
+/* Shopify: copy the .hero block, its CSS variables, and this script.
+   GPT制作 — rising glass bubbles with a sampled refraction of the scene. */
+(function () {
+  'use strict';
+  var hero = document.getElementById('hero');
+  var canvas = document.getElementById('glass');
+  var ctx = canvas.getContext('2d');
+  var scene = document.getElementById('scene');
+  var toggle = document.getElementById('toggle');
+  var mq = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!ctx) { toggle.hidden = true; return; }
+
+  var settings = {};
+  var W = 0, H = 0, dpr = 1;
+  var bubbles = [], bursts = [];
+  var raf = 0, last = 0, visible = true, active = true, paused = false;
+  var sceneImage = null, sceneVersion = 0;
+  var spriteCache = new Map();
+  var tau = Math.PI * 2;
+
+  function num(name, fallback) {
+    var v = parseFloat(getComputedStyle(hero).getPropertyValue(name));
+    return isFinite(v) ? v : fallback;
+  }
+  function readSettings() {
+    settings.density = Math.max(1, Math.round(num('--bubble-density', 15)));
+    settings.mobileDensity = Math.max(1, Math.round(num('--bubble-density-mobile', 9)));
+    settings.minRadius = num('--bubble-min-radius', 9);
+    settings.maxRadius = num('--bubble-max-radius', 49);
+    settings.speed = num('--bubble-speed', 1);
+    settings.opacity = num('--bubble-opacity', 1);
+    settings.refraction = num('--bubble-refraction', 0.32);
+    settings.burstDuration = Math.max(0.2, num('--burst-duration', 0.72));
+    settings.maxDpr = 2;
+  }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  function sprite(blur) {
+    var key = blur ? 'soft' : 'sharp';
+    if (spriteCache.has(key)) return spriteCache.get(key);
+    var s = document.createElement('canvas');
+    s.width = s.height = 192;
+    var c = s.getContext('2d');
+    c.translate(96, 96);
+    if (blur) c.filter = 'blur(2.1px)';
+    var r = 79;
+    var g = c.createRadialGradient(-18, -25, 12, 0, 0, r);
+    g.addColorStop(0, 'rgba(255,255,255,.015)');
+    g.addColorStop(0.65, 'rgba(227,246,250,.025)');
+    g.addColorStop(0.88, 'rgba(155,194,206,.12)');
+    g.addColorStop(0.96, 'rgba(255,255,255,.66)');
+    g.addColorStop(1, 'rgba(103,151,170,.28)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, 0, r, 0, tau);
+    c.fill();
+    function arc(a, b, w, col, rad) {
+      c.beginPath();
+      c.arc(0, 0, rad == null ? r - 2 : rad, a, b);
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    arc(3.65, 5.12, 4, 'rgba(255,255,255,.95)');
+    arc(4.15, 4.78, 8, 'rgba(255,255,255,.56)', r - 7);
+    arc(0.35, 1.37, 3, 'rgba(153,201,218,.60)');
+    arc(1.02, 2.28, 2, 'rgba(255,255,255,.85)');
+    arc(5.15, 5.72, 2, 'rgba(221,197,229,.55)');
+    arc(5.72, 6.12, 2, 'rgba(184,224,225,.65)');
+    arc(2.1, 2.65, 2, 'rgba(238,216,188,.38)');
+    c.save();
+    c.rotate(-0.65);
+    var h = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    h.addColorStop(0, 'rgba(255,255,255,.95)');
+    h.addColorStop(1, 'rgba(255,255,255,0)');
+    c.translate(-9, -58);
+    c.scale(24, 6);
+    c.fillStyle = h;
+    c.fillRect(-1, -1, 2, 2);
+    c.restore();
+    spriteCache.set(key, s);
+    return s;
+  }
+
+  function make(initial) {
+    var depth = Math.random();
+    var r = rand(settings.minRadius, settings.maxRadius) * (W < 700 ? 0.76 : 1) * (depth < 0.27 ? 0.85 : 1);
+    return {
+      x: rand(0.04, 0.96) * W,
+      y: initial ? rand(0.12, 0.96) * H : H + r + rand(0, 180),
+      r: r,
+      depth: depth,
+      phase: rand(0, tau),
+      speed: rand(13, 28) * (0.7 + r / 70),
+      sway: rand(7, 24),
+      age: rand(0, 10)
+    };
+  }
+
+  function updateScene() {
+    var v = ++sceneVersion;
+    var copy = scene.cloneNode(true);
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    copy.setAttribute('width', W);
+    copy.setAttribute('height', H);
+    var lights = copy.querySelectorAll('.light');
+    var lightOpacity = getComputedStyle(hero).getPropertyValue('--light-opacity').trim() || '0.55';
+    for (var i = 0; i < lights.length; i++) lights[i].setAttribute('opacity', lightOpacity);
+    var url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: 'image/svg+xml' }));
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      if (v === sceneVersion) {
+        sceneImage = img;
+        if (!running()) draw();
+      }
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+
+  function resize() {
+    readSettings();
+    var rect = hero.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    if (W < 2 || H < 2) return;
+    dpr = Math.min(window.devicePixelRatio || 1, settings.maxDpr);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var count = W < 700 ? settings.mobileDensity : settings.density;
+    bubbles = [];
+    for (var i = 0; i < count; i++) bubbles.push(make(true));
+    bursts = [];
+    sceneImage = null;
+    updateScene();
+    draw();
+  }
+
+  function pos(b) {
+    return { x: b.x + Math.sin(b.phase + b.age * 0.48) * b.sway, y: b.y };
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < bubbles.length; i++) {
+      var b = bubbles[i];
+      var p = pos(b);
+      var r = b.r;
+      var stretch = 1 + Math.sin(b.age * 1.3 + b.phase) * 0.035;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(stretch, 1 / stretch);
+      ctx.globalAlpha = settings.opacity * (b.depth < 0.27 ? 0.43 : 0.8);
+      if (sceneImage && p.x - r > 0 && p.y - r > 0 && p.x + r < W && p.y + r < H) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.91, 0, tau);
+        ctx.clip();
+        ctx.globalAlpha *= settings.refraction;
+        var sample = r * 0.68;
+        ctx.drawImage(sceneImage, p.x - sample, p.y - sample, sample * 2, sample * 2, -r, -r, r * 2, r * 2);
+        ctx.restore();
+      }
+      var s = sprite(b.depth < 0.27);
+      ctx.drawImage(s, -r * 1.215, -r * 1.215, r * 2.43, r * 2.43);
+      ctx.restore();
+    }
+    for (var k = 0; k < bursts.length; k++) {
+      var burst = bursts[k];
+      var t = burst.age / settings.burstDuration;
+      if (t >= 1) continue;
+      ctx.save();
+      ctx.translate(burst.x, burst.y);
+      ctx.globalAlpha = Math.pow(1 - t, 2) * 0.65;
+      ctx.strokeStyle = '#91b7c5';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.arc(0, 0, burst.r * (0.85 + t * 0.9), burst.phase + t, burst.phase + t + 1.8 * (1 - t));
+      ctx.stroke();
+      for (var d = 0; d < burst.drops.length; d++) {
+        var q = burst.drops[d];
+        var dist = burst.r * (0.65 + t * q.speed);
+        ctx.globalAlpha = Math.pow(1 - t, 2) * q.alpha;
+        ctx.drawImage(sprite(false), Math.cos(q.a) * dist - q.r, Math.sin(q.a) * dist - q.r - t * 8, q.r * 2, q.r * 2);
+      }
+      ctx.restore();
+    }
+  }
+
+  function running() {
+    return active && visible && !document.hidden && !paused && !mq.matches;
+  }
+
+  function tick(now) {
+    raf = 0;
+    if (!running()) return;
+    var dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
+    last = now;
+    for (var i = 0; i < bubbles.length; i++) {
+      var b = bubbles[i];
+      b.age += dt;
+      b.y -= b.speed * dt * settings.speed;
+      if (b.y < -b.r - 15) bubbles[i] = make(false);
+    }
+    for (var j = 0; j < bursts.length; j++) bursts[j].age += dt;
+    bursts = bursts.filter(function (p) { return p.age < settings.burstDuration; });
+    draw();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function sync() {
+    if (running()) {
+      if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+    } else {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      last = 0;
+      if (visible && !document.hidden && active) draw();
+    }
+    toggle.textContent = mq.matches ? '動きなし' : paused ? '再生する' : '動きを止める';
+    toggle.disabled = mq.matches;
+    toggle.setAttribute('aria-pressed', String(paused || mq.matches));
+  }
+
+  hero.addEventListener('click', function (e) {
+    if (e.target.closest('a,button,input,select,textarea,label')) return;
+    var rect = hero.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
+    var found = -1, best = Infinity;
+    for (var i = 0; i < bubbles.length; i++) {
+      var b = bubbles[i];
+      var p = pos(b);
+      var dist = Math.hypot(x - p.x, y - p.y);
+      if (dist < Math.max(b.r, 22) && dist < best) { found = i; best = dist; }
+    }
+    if (found < 0) return;
+    var hit = bubbles[found];
+    var at = pos(hit);
+    if (running()) {
+      var drops = [];
+      for (var n = 0; n < 7; n++) {
+        drops.push({ a: n * tau / 7 + rand(-0.2, 0.2), speed: rand(0.6, 1.6), r: rand(1.5, 4), alpha: rand(0.3, 0.9) });
+      }
+      bursts.push({ x: at.x, y: at.y, r: hit.r, age: 0, phase: hit.phase, drops: drops });
+    }
+    bubbles[found] = make(!running());
+    if (!running()) draw();
+  });
+
+  toggle.addEventListener('click', function () { paused = !paused; sync(); });
+  if (mq.addEventListener) mq.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  addEventListener('message', function (e) {
+    if (!e.data || typeof e.data.uts !== 'boolean') return;
+    if (e.origin !== location.origin) return;
+    active = e.data.uts;
+    sync();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      sync();
+    }).observe(hero);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(hero);
+  else addEventListener('resize', resize);
+  resize();
+  sync();
+})();
+</script>
+</body>
+</html>

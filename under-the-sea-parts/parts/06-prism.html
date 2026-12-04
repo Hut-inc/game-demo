@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f8fb">
+<title>プリズム — Under the Sea Parts</title>
+<link rel="stylesheet" href="../shared.css">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<style>
+  .stage { background: #f6f8fb; }
+  .leak, .edge {
+    position: absolute;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  .leak {
+    filter: blur(36px);
+    opacity: 0.9;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .a {
+    width: 70%;
+    height: 140%;
+    left: -10%;
+    top: -30%;
+    background: conic-gradient(from 210deg at 40% 45%,
+      rgba(255,255,255,0) 0deg,
+      rgba(255, 196, 214, 0.55) 36deg,
+      rgba(255,255,255,0) 70deg,
+      rgba(186, 220, 245, 0.6) 120deg,
+      rgba(214, 196, 255, 0.45) 160deg,
+      rgba(255,255,255,0) 210deg,
+      rgba(196, 236, 220, 0.4) 260deg,
+      rgba(255,255,255,0) 320deg);
+    transform: translate3d(calc(var(--px) * 36px), calc(var(--py) * 24px), 0) rotate(8deg);
+  }
+  .b {
+    width: 55%;
+    height: 90%;
+    right: -8%;
+    bottom: -20%;
+    background: radial-gradient(closest-side at 40% 40%,
+      rgba(255, 214, 226, 0.45),
+      rgba(198, 220, 255, 0.28) 46%,
+      rgba(255,255,255,0) 72%);
+    animation-duration: 22s;
+    animation-delay: -6s;
+    transform: translate3d(calc(var(--px) * -28px), calc(var(--py) * 20px), 0);
+    filter: blur(28px);
+  }
+  .c {
+    width: 40%;
+    height: 70%;
+    left: 28%;
+    top: 10%;
+    background: linear-gradient(115deg,
+      rgba(255,255,255,0),
+      rgba(232, 214, 255, 0.35) 30%,
+      rgba(190, 230, 255, 0.4) 52%,
+      rgba(255, 220, 210, 0.28) 70%,
+      rgba(255,255,255,0));
+    filter: blur(22px);
+    animation-duration: 18s;
+    transform: translate3d(calc(var(--px) * 18px), calc(var(--py) * -16px), 0) rotate(18deg);
+  }
+  .edge {
+    mix-blend-mode: normal;
+    height: 2px;
+    width: 130%;
+    left: -15%;
+    top: 42%;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(255, 186, 206, 0) 8%,
+      rgba(255, 176, 198, 0.75) 28%,
+      rgba(255, 244, 220, 0.8) 40%,
+      rgba(176, 226, 255, 0.85) 52%,
+      rgba(206, 190, 255, 0.7) 64%,
+      rgba(190, 245, 226, 0.55) 76%,
+      transparent 92%);
+    filter: blur(0.4px);
+    transform: translate3d(calc(var(--px) * 20px), calc(var(--py) * 12px), 0) rotate(-16deg);
+    animation: sweep 12s ease-in-out infinite alternate;
+    opacity: 0.85;
+  }
+  .edge.second {
+    top: 62%;
+    opacity: 0.45;
+    transform: translate3d(calc(var(--px) * -14px), calc(var(--py) * 8px), 0) rotate(11deg);
+    animation-duration: 17s;
+  }
+  @keyframes drift {
+    from { filter: blur(34px) saturate(1); }
+    to { filter: blur(48px) saturate(1.15); }
+  }
+  @keyframes sweep {
+    from { translate: -4% 0; }
+    to { translate: 6% 2%; }
+  }
+  .stage { --px: 0; --py: 0; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section class="stage" id="stage">
+    <a class="back" href="../index.html">Parts</a>
+    <div class="room" aria-hidden="true">
+      <div class="window"></div>
+      <div class="curtain"></div>
+      <div class="bed"><div class="sheet"></div><div class="pillow"></div></div>
+      <div class="glass"></div>
+    </div>
+    <div class="leak a"></div>
+    <div class="leak b"></div>
+    <div class="leak c"></div>
+    <div class="edge"></div>
+    <div class="edge second"></div>
+  </section>
+  <aside class="notes">
+    <p class="kicker">06 — Light leak</p>
+    <h1>プリズム</h1>
+    <p class="one">オーロラのような、薄い光の漏れ。角度で、桃と水と銀が移ります。</p>
+    <ul class="facts">
+      <li><b>難易度</b><span>低。ぼかしたグラデーションを、乗算で白い面に重ねます。細い虹の線だけは通常の合成です。</span></li>
+      <li><b>負荷</b><span>軽。CSSのアニメーションが中心で、キャンバスは使いません。</span></li>
+      <li><b>モバイル</b><span>指の位置に光が少し寄ります。動きを減らす設定では、止まった色のままです。</span></li>
+      <li><b>Shopify</b><span>しやすい。画像やヒーローの上に置く装飾セクション。色は設定で差し替えられます。</span></li>
+    </ul>
+  </aside>
+</div>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function set(e) {
+    var r = stage.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width - 0.5;
+    var y = (e.clientY - r.top) / r.height - 0.5;
+    stage.style.setProperty('--px', x.toFixed(3));
+    stage.style.setProperty('--py', y.toFixed(3));
+  }
+  stage.addEventListener('pointermove', set);
+  stage.addEventListener('pointerdown', set);
+  if (!reduce && document.documentElement.classList.contains('embed')) {
+    var t = 0;
+    (function loop() {
+      t += 0.008;
+      stage.style.setProperty('--px', (Math.sin(t) * 0.35).toFixed(3));
+      stage.style.setProperty('--py', (Math.cos(t * 0.8) * 0.25).toFixed(3));
+      requestAnimationFrame(loop);
+    })();
+  }
+})();
+</script>
+</body>
+</html>
