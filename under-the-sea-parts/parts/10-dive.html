@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f7fb">
+<title>潜る — Under the Sea Parts</title>
+<link rel="stylesheet" href="../shared.css">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<style>
+  .world {
+    position: absolute;
+    inset: 0;
+  }
+  .world.settling { animation: settle 2.5s cubic-bezier(.22,.7,.3,1) both; }
+  @keyframes settle {
+    from { filter: blur(7px); transform: scale(1.05); }
+    to { filter: none; transform: none; }
+  }
+  .shaft {
+    position: absolute;
+    top: -18%;
+    width: 9%;
+    height: 145%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.15), rgba(255,255,255,0.95) 28%, rgba(255,252,245,0.28) 70%, rgba(255,255,255,0));
+    filter: blur(6px);
+    transform: rotate(16deg);
+    transform-origin: top center;
+    animation: sway 10s ease-in-out infinite alternate;
+    opacity: 0;
+  }
+  .world.settling .shaft { animation: sway 10s ease-in-out infinite alternate, fadein 1.6s ease 0.6s forwards; }
+  .world.still .shaft { opacity: 0.95; animation: sway 10s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: rotate(12deg); } to { transform: rotate(22deg); } }
+  @keyframes fadein { to { opacity: 0.8; } }
+  .cover {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background:
+      radial-gradient(40% 16% at 22% 78%, rgba(255,255,255,0.95), transparent 70%),
+      radial-gradient(28% 12% at 68% 70%, rgba(214,232,242,0.85), transparent 70%),
+      linear-gradient(180deg, #fbfdfe 0%, #ffffff 48%, #e7f2f8 82%, #d4e5f1 100%);
+  }
+  .cover.go { animation: rise 2.5s cubic-bezier(.45,0,.2,1) forwards; }
+  @keyframes rise {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-108%); }
+  }
+  .cover .line {
+    position: absolute;
+    left: 0; right: 0; bottom: 8%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), rgba(190,216,230,0.8), transparent);
+    filter: blur(0.4px);
+  }
+  .title {
+    position: absolute;
+    z-index: 2;
+    left: 8%;
+    top: 16%;
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(42px, 5vw, 72px);
+    line-height: 0.95;
+    color: var(--ink);
+  }
+  .title span {
+    display: block;
+    margin-top: 14px;
+    font-size: 12px;
+    letter-spacing: 0.38em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .replay {
+    position: absolute;
+    z-index: 6;
+    right: 18px;
+    bottom: 18px;
+    border: 1px solid rgba(26,39,64,0.3);
+    background: rgba(255,255,255,0.55);
+    color: var(--ink);
+    letter-spacing: 0.16em;
+    font-size: 11px;
+    padding: 10px 14px;
+  }
+  html.embed .replay { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .cover { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section class="stage" id="stage">
+    <a class="back" href="../index.html">Parts</a>
+    <div class="world" id="world">
+      <div class="room">
+        <div class="window"></div>
+        <div class="curtain"></div>
+        <div class="bed"><div class="sheet"></div><div class="pillow"></div></div>
+        <div class="glass"></div>
+      </div>
+      <div class="shaft" style="left:16%"></div>
+      <div class="shaft" style="left:42%;animation-delay:-3s;width:24%"></div>
+      <div class="shaft" style="left:68%;animation-delay:-5s"></div>
+      <p class="title">Under<br>the Sea<span>In White</span></p>
+    </div>
+    <div class="cover" id="cover" aria-hidden="true"><div class="line"></div></div>
+    <button class="replay" id="replay" type="button">もう一度潜る</button>
+  </section>
+  <aside class="notes">
+    <p class="kicker">10 — Dive</p>
+    <h1>潜る</h1>
+    <p class="one">開いたとき、水面をくぐって部屋に入る。あとに、光の筋が残ります。</p>
+    <ul class="facts">
+      <li><b>難易度</b><span>中。最終の画面を先に置き、白い水面を上から被せて持ち上げます。読み込みでレイアウトは動きません。</span></li>
+      <li><b>負荷</b><span>軽。CSSの変形とぼかしだけです。光の筋はグラデーションです。</span></li>
+      <li><b>モバイル</b><span>同じ演出を、画面の高さに合わせて行います。動きを減らす設定では部屋だけを出します。</span></li>
+      <li><b>Shopify</b><span>条件つき。初回の訪問だけにします。水面は完成した画面の上に重ね、空白の時間を作りません。</span></li>
+    </ul>
+  </aside>
+</div>
+<script>
+(function () {
+  var world = document.getElementById('world');
+  var cover = document.getElementById('cover');
+  var replay = document.getElementById('replay');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var embed = document.documentElement.classList.contains('embed');
+
+  function play() {
+    if (reduce) {
+      world.classList.add('still');
+      cover.style.display = 'none';
+      return;
+    }
+    world.classList.remove('settling');
+    cover.classList.remove('go');
+    void cover.offsetWidth;
+    world.classList.add('settling');
+    cover.classList.add('go');
+  }
+
+  replay.addEventListener('click', play);
+  play();
+  if (embed && !reduce) setInterval(play, 9000);
+})();
+</script>
+</body>
+</html>

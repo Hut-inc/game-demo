@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f7fb">
+<title>光の泡 — Under the Sea Parts</title>
+<link rel="stylesheet" href="../shared.css">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<style>
+  .stage canvas { z-index: 2; touch-action: pan-y; }
+  .room { z-index: 1; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section class="stage" id="stage">
+    <a class="back" href="../index.html">Parts</a>
+    <div class="room" aria-hidden="true">
+      <div class="window"></div>
+      <div class="curtain"></div>
+      <div class="bed"><div class="sheet"></div><div class="pillow"></div></div>
+      <div class="glass"></div>
+    </div>
+    <canvas id="c" aria-label="光の泡。タップするとはじけます。"></canvas>
+  </section>
+  <aside class="notes">
+    <p class="kicker">01 — Glass orbs</p>
+    <h1>光の泡</h1>
+    <p class="one">立ち上がるガラスの球体と、ピントの外れた光の玉。触れると、小さく弾けます。</p>
+    <ul class="facts">
+      <li><b>難易度</b><span>中。球体は縁のハイライトと薄い虹、奥の玉はレンズのボケ。動きは上昇と横揺れだけです。</span></li>
+      <li><b>負荷</b><span>軽。粒は広い画面でおよそ三十、狭い画面では半分。タブが隠れている間は止まります。</span></li>
+      <li><b>モバイル</b><span>タップではじけます。指を滑らせたときは、スクロールを優先します。</span></li>
+      <li><b>Shopify</b><span>しやすい。固定オーバーレイのセクションにして、密度と色をテーマエディタの設定にします。</span></li>
+    </ul>
+  </aside>
+</div>
+<script>
+/* Shopify: copy the canvas, this script, and the stage CSS. Pause when the section is off screen. */
+(function () {
+  var canvas = document.getElementById('c');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hidden = false;
+  var active = true;
+  var bubbles = [];
+  var fx = [];
+  var t0 = 0;
+  var last = 0;
+  var down = null;
+
+  function count() {
+    var narrow = canvas.clientWidth < 700;
+    return { glass: narrow ? 9 : 16, orb: narrow ? 7 : 12 };
+  }
+
+  function make(kind, seeded) {
+    var orb = kind === 'orb';
+    return {
+      kind: kind,
+      x: Math.random(),
+      y: seeded ? Math.random() : 1.04 + Math.random() * 0.12,
+      r: orb ? 46 + Math.random() * 100 : 9 + Math.random() * 20,
+      speed: orb ? 0.012 + Math.random() * 0.018 : 0.028 + Math.random() * 0.05,
+      freq: 0.35 + Math.random() * 0.7,
+      phase: Math.random() * Math.PI * 2,
+      wob: orb ? 0.008 : 0.012 + Math.random() * 0.02,
+      tint: Math.random(),
+      warm: Math.random() < 0.18
+    };
+  }
+
+  function seed() {
+    bubbles = [];
+    var n = count();
+    for (var i = 0; i < n.glass; i++) bubbles.push(make('glass', true));
+    for (var j = 0; j < n.orb; j++) bubbles.push(make('orb', true));
+  }
+
+  function fit() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w < 2 || h < 2) return null;
+    var pw = Math.floor(w * dpr), ph = Math.floor(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function glass(ctx, x, y, r) {
+    var glow = ctx.createRadialGradient(x, y, r * 0.7, x, y, r * 1.55);
+    glow.addColorStop(0, 'rgba(255,255,255,0.08)');
+    glow.addColorStop(1, 'rgba(180,210,226,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    var body = ctx.createRadialGradient(x - r * 0.28, y - r * 0.34, r * 0.08, x, y, r);
+    body.addColorStop(0, 'rgba(255,255,255,0.14)');
+    body.addColorStop(0.22, 'rgba(255,255,255,0.02)');
+    body.addColorStop(0.68, 'rgba(186,214,228,0.04)');
+    body.addColorStop(0.86, 'rgba(255,255,255,0.78)');
+    body.addColorStop(0.94, 'rgba(176,208,224,0.2)');
+    body.addColorStop(1, 'rgba(160,196,214,0)');
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = body;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(x + r * 0.06, y + r * 0.42, r * 0.46, r * 0.16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(150, 190, 210, 0.16)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.32, y - r * 0.36, r * 0.18, r * 0.1, -0.7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.12, y - r * 0.22, r * 0.05, r * 0.03, -0.4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x + r * 0.3, y + r * 0.16, r * 0.07, r * 0.045, 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fill();
+
+    ctx.lineCap = 'round';
+    var rim = [
+      ['rgba(255,186,210,0.7)', 1.02, 1.62, 0.9],
+      ['rgba(160,216,255,0.65)', 1.2, 1.95, 0.86],
+      ['rgba(214,196,255,0.55)', 1.7, 2.25, 0.93]
+    ];
+    for (var i = 0; i < rim.length; i++) {
+      ctx.beginPath();
+      ctx.strokeStyle = rim[i][0];
+      ctx.lineWidth = Math.max(0.7, r * 0.05);
+      ctx.arc(x, y, r * rim[i][3], rim[i][1], rim[i][2]);
+      ctx.stroke();
+    }
+  }
+
+  function orb(ctx, x, y, r, b) {
+    var a = 0.1 + b.tint * 0.1;
+    var edge = b.warm ? 'rgba(255,244,236,' : 'rgba(214,232,244,';
+    var g = ctx.createRadialGradient(x, y, r * 0.05, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,' + (a + 0.12) + ')');
+    g.addColorStop(0.42, 'rgba(255,255,255,' + a + ')');
+    g.addColorStop(0.72, edge + (a * 0.45) + ')');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawDrop(ctx, x, y, r, life) {
+    ctx.globalAlpha = Math.max(0, life);
+    glass(ctx, x, y, r);
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (hidden || !active) return;
+    if (now - last < 28) return;
+    var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    var view = fit();
+    if (!view) return;
+    var ctx = view.ctx, w = view.w, h = view.h;
+    var time = (now - t0) / 1000;
+    ctx.clearRect(0, 0, w, h);
+
+    var list = bubbles.slice().sort(function (a, b) { return a.r - b.r; });
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      if (!reduce) {
+        b.y -= b.speed * dt;
+        b.x += Math.sin(time * b.freq + b.phase) * b.wob * dt * 8;
+        if (b.x < -0.2) b.x = 1.1;
+        if (b.x > 1.2) b.x = -0.1;
+        if (b.y < -0.2) {
+          b.y = 1.05;
+          b.x = Math.random();
+        }
+      }
+      var x = b.x * w;
+      var y = b.y * h;
+      var pulse = b.kind === 'glass' ? 1 + Math.sin(time * 1.3 + b.phase) * 0.03 : 1;
+      if (b.kind === 'orb') orb(ctx, x, y, b.r * pulse, b);
+      else glass(ctx, x, y, b.r * pulse);
+    }
+
+    for (var k = fx.length - 1; k >= 0; k--) {
+      var p = fx[k];
+      p.life -= dt * (p.kind === 'ring' ? 0.7 : 0.85);
+      if (p.life <= 0) { fx.splice(k, 1); continue; }
+      if (p.kind === 'ring') {
+        p.r += dt * 70;
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (p.life * 0.7) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(186,216,230,' + (p.life * 0.45) + ')';
+        ctx.arc(p.x * w, p.y * h, p.r * 0.86, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy -= dt * 0.05;
+        drawDrop(ctx, p.x * w, p.y * h, p.r, p.life);
+      }
+    }
+  }
+
+  function pop(px, py) {
+    var view = fit();
+    if (!view) return;
+    var best = null, bestD = 1e9;
+    for (var i = 0; i < bubbles.length; i++) {
+      var b = bubbles[i];
+      var dx = b.x * view.w - px;
+      var dy = b.y * view.h - py;
+      var d = Math.hypot(dx, dy);
+      var reach = b.kind === 'orb' ? b.r * 0.72 : b.r + 10;
+      if (d < reach && d < bestD) { best = b; bestD = d; }
+    }
+    if (!best) return;
+    fx.push({ kind: 'ring', x: best.x, y: best.y, r: best.r * 0.4, life: 1 });
+    var n = best.kind === 'orb' ? 4 : 8;
+    for (var j = 0; j < n; j++) {
+      var a = Math.random() * Math.PI * 2;
+      var sp = (best.kind === 'orb' ? 8 : 16) + Math.random() * 28;
+      fx.push({
+        kind: 'drop',
+        x: best.x,
+        y: best.y,
+        vx: Math.cos(a) * sp / view.w,
+        vy: (Math.sin(a) * sp * 0.6 - 22) / view.h,
+        r: best.kind === 'orb' ? 3 + Math.random() * 3 : 1.6 + Math.random() * 2.4,
+        life: 1
+      });
+    }
+    best.y = 1.08;
+    best.x = Math.random();
+    if (reduce) {
+      var view2 = fit();
+      if (view2) view2.ctx.clearRect(0, 0, view2.w, view2.h);
+    }
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    down = { x: e.clientX, y: e.clientY, moved: false };
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!down) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.moved = true;
+  });
+  canvas.addEventListener('pointerup', function (e) {
+    if (!down || down.moved) { down = null; return; }
+    var r = canvas.getBoundingClientRect();
+    pop(e.clientX - r.left, e.clientY - r.top);
+    down = null;
+  });
+
+  document.addEventListener('visibilitychange', function () { hidden = document.hidden; });
+  addEventListener('message', function (e) {
+    if (!e.data || typeof e.data.uts !== 'boolean') return;
+    if (e.origin !== location.origin) return;
+    active = e.data.uts;
+  });
+  addEventListener('resize', function () {
+    var n = count();
+    var g = bubbles.filter(function (b) { return b.kind === 'glass'; }).length;
+    var o = bubbles.length - g;
+    while (g < n.glass) { bubbles.push(make('glass', true)); g++; }
+    while (o < n.orb) { bubbles.push(make('orb', true)); o++; }
+    if (g > n.glass) bubbles = bubbles.filter(function (b) { return b.kind !== 'glass' || (g-- > n.glass ? false : true); });
+  });
+
+  seed();
+  t0 = performance.now();
+  if (reduce) {
+    var view = fit();
+    if (view) {
+      bubbles.forEach(function (b) {
+        var x = b.x * view.w, y = b.y * view.h;
+        if (b.kind === 'orb') orb(view.ctx, x, y, b.r, b);
+        else glass(view.ctx, x, y, b.r);
+      });
+    }
+    addEventListener('resize', function () {
+      var v = fit();
+      if (!v) return;
+      v.ctx.clearRect(0, 0, v.w, v.h);
+      bubbles.forEach(function (b) {
+        if (b.kind === 'orb') orb(v.ctx, b.x * v.w, b.y * v.h, b.r, b);
+        else glass(v.ctx, b.x * v.w, b.y * v.h, b.r);
+      });
+    });
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f8fb">
+<title>水面の輪 — Under the Sea Parts</title>
+<link rel="stylesheet" href="../shared.css">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<style>
+  .stage { background: #f3f7fb; cursor: crosshair; }
+  .stage canvas { touch-action: pan-y; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section class="stage" id="stage">
+    <a class="back" href="../index.html">Parts</a>
+    <canvas id="c" aria-label="白い水面。触れると輪が広がります。"></canvas>
+  </section>
+  <aside class="notes">
+    <p class="kicker">04 — Soft ripple</p>
+    <h1>水面の輪</h1>
+    <p class="one">触れた場所から、やわらかい輪が広がります。白い水面のハイライトだけ。</p>
+    <ul class="facts">
+      <li><b>難易度</b><span>中。粗い格子で波を進め、傾きを光として描きます。輪の絵を足しているわけではありません。</span></li>
+      <li><b>負荷</b><span>軽。格子はおよそ180×110。結果を引き伸ばすので、端はやわらかくなります。</span></li>
+      <li><b>モバイル</b><span>タップでも、指を滑らせても波が立ちます。縦のスクロールは残しています。</span></li>
+      <li><b>Shopify</b><span>しやすい。バナーセクション。商品名など文字は、波の外か読みやすい色の上に置きます。</span></li>
+    </ul>
+  </aside>
+</div>
+<script>
+(function () {
+  var canvas = document.getElementById('c');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hidden = false, active = true, last = 0;
+  var W = 180, H = 108;
+  var curr = new Float32Array(W * H);
+  var prev = new Float32Array(W * H);
+  var buf = document.createElement('canvas');
+  buf.width = W; buf.height = H;
+  var bctx = buf.getContext('2d');
+  var img = bctx.createImageData(W, H);
+  var idle = 0;
+
+  function disturb(nx, ny, mag) {
+    var cx = nx * (W - 1), cy = ny * (H - 1);
+    var rad = 8;
+    for (var y = Math.floor(cy - rad); y <= cy + rad; y++) {
+      for (var x = Math.floor(cx - rad); x <= cx + rad; x++) {
+        if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue;
+        var dx = x - cx, dy = y - cy;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d < rad) curr[y * W + x] += Math.cos((d / rad) * Math.PI * 0.5) * mag;
+      }
+    }
+  }
+
+  function step() {
+    var next = prev;
+    for (var y = 1; y < H - 1; y++) {
+      for (var x = 1; x < W - 1; x++) {
+        var i = y * W + x;
+        var val = (
+          curr[i - 1] + curr[i + 1] + curr[i - W] + curr[i + W]
+        ) * 0.5 - prev[i];
+        next[i] = val * 0.988;
+      }
+    }
+    prev = curr;
+    curr = next;
+  }
+
+  function paint(time) {
+    step(); step();
+    var data = img.data;
+    for (var y = 1; y < H - 1; y++) {
+      for (var x = 1; x < W - 1; x++) {
+        var i = y * W + x;
+        var slope = (curr[i - 1] - curr[i + 1]) * 0.9 + (curr[i - W] - curr[i + W]) * 1.15;
+        var u = x / W, v = y / H;
+        var windowLight = Math.exp(-((u - 0.32) * (u - 0.32) * 8 + (v - 0.22) * (v - 0.22) * 14));
+        var breath = reduce ? 0 : Math.sin(u * 9 + time * 0.6) * Math.sin(v * 7 - time * 0.4) * 0.04;
+        var field = slope * 2.2 + breath + windowLight * 0.18;
+        var shade = Math.max(0, -field);
+        var bright = Math.max(0, field);
+        var r = 242 - shade * 46 + bright * 18 + windowLight * 10;
+        var g = 247 - shade * 28 + bright * 16 + windowLight * 8;
+        var b = 251 - shade * 10 + bright * 8;
+        var p = i * 4;
+        data[p] = r < 228 ? 228 : r > 255 ? 255 : r;
+        data[p + 1] = g < 232 ? 232 : g > 255 ? 255 : g;
+        data[p + 2] = b < 236 ? 236 : b > 255 ? 255 : b;
+        data[p + 3] = 255;
+      }
+    }
+    bctx.putImageData(img, 0, 0);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w < 2) return;
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(buf, 0, 0, w, h);
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (hidden || !active) return;
+    if (now - last < 32) return;
+    var dt = (now - last) / 1000 || 0.016;
+    last = now;
+    idle += dt;
+    if (!reduce && idle > 3.4) {
+      disturb(0.25 + Math.random() * 0.5, 0.3 + Math.random() * 0.4, 0.55);
+      idle = 0;
+    }
+    paint(now / 1000);
+  }
+
+  function local(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    var p = local(e);
+    disturb(p.x, p.y, 1.15);
+    idle = 0;
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (e.buttons !== 1 && e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse' && e.buttons !== 1) return;
+    var p = local(e);
+    disturb(p.x, p.y, e.pointerType === 'mouse' ? 0.28 : 0.45);
+    idle = 0;
+  });
+
+  document.addEventListener('visibilitychange', function () { hidden = document.hidden; });
+  addEventListener('message', function (e) {
+    if (!e.data || typeof e.data.uts !== 'boolean') return;
+    if (e.origin !== location.origin) return;
+    active = e.data.uts;
+  });
+
+  disturb(0.42, 0.46, 1.25);
+  disturb(0.68, 0.3, 0.7);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

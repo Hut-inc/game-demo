@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f7f5">
+<title>シーツの光 — Under the Sea Parts</title>
+<link rel="stylesheet" href="../shared.css">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<style>
+  .linen {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(80% 60% at 50% 0%, rgba(255,255,255,0.8), transparent 60%),
+      linear-gradient(180deg, #fbfcfb 0%, #f3f5f4 100%);
+  }
+  .folds {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, transparent 18%, rgba(196, 208, 214, 0.28) 32%, transparent 40%),
+      linear-gradient(180deg, transparent 58%, rgba(186, 202, 210, 0.22) 70%, transparent 78%),
+      radial-gradient(40% 20% at 70% 46%, rgba(255,255,255,0.8), transparent 70%);
+    pointer-events: none;
+  }
+  .garment {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    width: min(42%, 260px);
+    height: auto;
+    transform: translate(-50%, -48%) rotate(-7deg);
+    filter: drop-shadow(0 24px 30px rgba(150, 170, 185, 0.18));
+  }
+  .folds {
+    background:
+      linear-gradient(115deg, transparent 10%, rgba(255,255,255,0.55) 28%, transparent 36%),
+      linear-gradient(180deg, transparent 20%, rgba(186, 204, 214, 0.35) 34%, transparent 42%),
+      linear-gradient(180deg, transparent 62%, rgba(176, 196, 208, 0.28) 74%, transparent 82%),
+      radial-gradient(46% 24% at 72% 40%, rgba(255,255,255,0.75), transparent 70%);
+  }
+  .stage canvas { z-index: 2; opacity: 0.95; pointer-events: none; }
+  .catch { position: absolute; inset: 0; z-index: 3; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section class="stage" id="stage">
+    <a class="back" href="../index.html">Parts</a>
+    <div class="linen"></div>
+    <div class="folds" aria-hidden="true"></div>
+    <svg class="garment" viewBox="0 0 240 340" aria-hidden="true">
+      <path d="M86 78C100 102 142 102 156 78C172 96 182 140 190 306C152 326 88 326 50 306C58 140 70 96 86 78Z" fill="#c5d6e2" opacity=".35" transform="translate(8 10)"/>
+      <path d="M96 82C90 46 86 22 98 12" fill="none" stroke="#f7fbfd" stroke-width="7" stroke-linecap="round"/>
+      <path d="M146 82C154 46 162 22 148 12" fill="none" stroke="#e7eef3" stroke-width="7" stroke-linecap="round"/>
+      <path d="M86 78C100 102 142 102 156 78C172 96 182 140 190 306C152 326 88 326 50 306C58 140 70 96 86 78Z" fill="url(#cloth)"/>
+      <path d="M92 86C112 108 132 108 150 86" fill="none" stroke="#b7c9d6" stroke-width="1.6"/>
+      <path d="M112 120C124 170 116 230 128 286" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity=".9"/>
+      <path d="M72 150C80 196 74 250 66 300" fill="none" stroke="#c5d7e4" stroke-width="2.2" opacity=".9"/>
+      <defs>
+        <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset=".42" stop-color="#f5f9fb"/>
+          <stop offset=".62" stop-color="#d7e6ef"/>
+          <stop offset="1" stop-color="#fbfcfd"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <canvas id="c"></canvas>
+    <div class="catch" id="catch"></div>
+  </section>
+  <aside class="notes">
+    <p class="kicker">03 — Caustics</p>
+    <h1>シーツの光</h1>
+    <p class="one">白い布の上を、水底の光がゆっくり渡ります。商品を置く背景に。</p>
+    <ul class="facts">
+      <li><b>難易度</b><span>中。小さいキャンバスに光の筋を計算し、引き伸ばして布へ重ねます。WebGLは使いません。</span></li>
+      <li><b>負荷</b><span>軽から中。計算はおよそ200×120ピクセル。画面いっぱいに毎ピクセル描くことはしません。</span></li>
+      <li><b>モバイル</b><span>自動で揺れます。タップすると、その場所に光がしばらく集まります。</span></li>
+      <li><b>Shopify</b><span>しやすい。コレクション画像や商品の背景セクション。静止画の上にキャンバスを重ねます。</span></li>
+    </ul>
+  </aside>
+</div>
+<script>
+(function () {
+  var canvas = document.getElementById('c');
+  var catcher = document.getElementById('catch');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hidden = false, active = true, last = 0;
+  var W = 200, H = 120;
+  var buf = document.createElement('canvas');
+  buf.width = W; buf.height = H;
+  var bctx = buf.getContext('2d', { willReadFrequently: true });
+  var img = bctx.createImageData(W, H);
+  var focus = { x: 0.5, y: 0.45, life: 0 };
+
+  function render(time) {
+    var data = img.data;
+    var fx = focus.x, fy = focus.y, fl = focus.life;
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var u = x / W, v = y / H;
+        var warp = Math.sin(v * 8.0 + time * 0.35) * 1.6;
+        var n1 = Math.sin(u * 16 + warp + time * 0.55);
+        var n2 = Math.sin(v * 14 - time * 0.42 + Math.sin(u * 7.5 - time * 0.3) * 1.8);
+        var n3 = Math.sin((u * 1.4 + v) * 12 + time * 0.28);
+        var n = (n1 + n2 + n3) / 3;
+        var ridge = Math.pow(Math.max(0, n), 2.4);
+        var shade = Math.pow(Math.max(0, -n), 1.5);
+        var dx = u - fx, dy = v - fy;
+        var pool = Math.exp(-(dx * dx + dy * dy) * 18) * fl;
+        var lace = shade * 0.85 + (1 - ridge) * 0.08;
+        var alpha = lace * 150 + pool * 50 - ridge * 80;
+        if (alpha < 0) alpha = 0;
+        if (alpha > 168) alpha = 168;
+        var i = (y * W + x) * 4;
+        data[i] = 154;
+        data[i + 1] = 188;
+        data[i + 2] = 206;
+        data[i + 3] = alpha;
+      }
+    }
+    bctx.putImageData(img, 0, 0);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w < 2 || h < 2) return;
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(buf, 0, 0, w, h);
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (hidden || !active) return;
+    if (!reduce && now - last < 40) return;
+    last = now;
+    if (focus.life > 0) focus.life = Math.max(0, focus.life - 0.012);
+    render(reduce ? 1.2 : now / 1000);
+    if (reduce && focus.life <= 0) active = false;
+  }
+
+  catcher.addEventListener('pointerdown', function (e) {
+    var r = catcher.getBoundingClientRect();
+    focus.x = (e.clientX - r.left) / r.width;
+    focus.y = (e.clientY - r.top) / r.height;
+    focus.life = 1;
+    active = true;
+  });
+  document.addEventListener('visibilitychange', function () { hidden = document.hidden; });
+  addEventListener('message', function (e) {
+    if (!e.data || typeof e.data.uts !== 'boolean') return;
+    if (e.origin !== location.origin) return;
+    active = e.data.uts;
+  });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
