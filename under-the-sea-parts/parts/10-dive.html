@@ -33,27 +33,13 @@
   .world.still .shaft { opacity: 0.95; animation: sway 10s ease-in-out infinite alternate; }
   @keyframes sway { from { transform: rotate(12deg); } to { transform: rotate(22deg); } }
   @keyframes fadein { to { opacity: 0.8; } }
-  .cover {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    background:
-      radial-gradient(40% 16% at 22% 78%, rgba(255,255,255,0.95), transparent 70%),
-      radial-gradient(28% 12% at 68% 70%, rgba(214,232,242,0.85), transparent 70%),
-      linear-gradient(180deg, #fbfdfe 0%, #ffffff 48%, #e7f2f8 82%, #d4e5f1 100%);
-  }
-  .cover.go { animation: rise 2.5s cubic-bezier(.45,0,.2,1) forwards; }
-  @keyframes rise {
-    0% { transform: translateY(0); }
-    100% { transform: translateY(-108%); }
-  }
-  .cover .line {
-    position: absolute;
-    left: 0; right: 0; bottom: 8%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), rgba(190,216,230,0.8), transparent);
-    filter: blur(0.4px);
-  }
+  .cover { position:absolute; inset:0; z-index:4; pointer-events:none; overflow:hidden; }
+  .cover::before { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 15%,#fff 0%,#f5fbfd 45%,#dcebf1 100%); opacity:0; }
+  .cover.go::before { animation: veil 3.2s ease both; }
+  @keyframes veil { 0% {opacity:1} 18% {opacity:.92} 65% {opacity:.17} 100% {opacity:0} }
+  .cover canvas { width:100%; height:100%; position:absolute; inset:0; }
+  .stage.paused .shaft, .stage.paused .world, .stage.paused .cover::before { animation-play-state:paused !important; }
+  @media (prefers-reduced-motion: reduce) { .world, .shaft { animation:none !important; } .shaft {opacity:.8;} }
   .title {
     position: absolute;
     z-index: 2;
@@ -108,45 +94,88 @@
       <div class="shaft" style="left:68%;animation-delay:-5s"></div>
       <p class="title">Under<br>the Sea<span>In White</span></p>
     </div>
-    <div class="cover" id="cover" aria-hidden="true"><div class="line"></div></div>
+    <div class="cover" id="cover" aria-hidden="true"><canvas></canvas></div>
     <button class="replay" id="replay" type="button">もう一度潜る</button>
   </section>
   <aside class="notes">
     <p class="kicker">10 — Dive</p>
     <h1>潜る</h1>
-    <p class="one">開いたとき、水面をくぐって部屋に入る。あとに、光の筋が残ります。</p>
+    <p class="one">大小の透明な気泡が一斉に浮かび、白い水のヴェールがほどけると部屋が現れます。あとに光の筋が残ります。</p>
     <ul class="facts">
-      <li><b>難易度</b><span>中。最終の画面を先に置き、白い水面を上から被せて持ち上げます。読み込みでレイアウトは動きません。</span></li>
-      <li><b>負荷</b><span>軽。CSSの変形とぼかしだけです。光の筋はグラデーションです。</span></li>
-      <li><b>モバイル</b><span>同じ演出を、画面の高さに合わせて行います。動きを減らす設定では部屋だけを出します。</span></li>
-      <li><b>Shopify</b><span>条件つき。初回の訪問だけにします。水面は完成した画面の上に重ね、空白の時間を作りません。</span></li>
+      <li><b>難易度</b><span>中。完成画面の上で気泡を上昇させ、白いヴェールを徐々に透明にします。</span></li>
+      <li><b>負荷</b><span>軽〜中。Canvas 2Dのキャッシュ済み気泡を短時間だけ描画します。</span></li>
+      <li><b>モバイル</b><span>画面幅に応じて気泡数を減らします。動きを減らす設定では部屋だけを出します。</span></li>
+      <li><b>Shopify</b><span>条件つき。初回の訪問だけにします。完成した画面の上に重ね、空白の時間を作りません。</span></li>
     </ul>
   </aside>
 </div>
 <script>
 (function () {
-  var world = document.getElementById('world');
-  var cover = document.getElementById('cover');
-  var replay = document.getElementById('replay');
-  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var embed = document.documentElement.classList.contains('embed');
-
-  function play() {
-    if (reduce) {
-      world.classList.add('still');
-      cover.style.display = 'none';
-      return;
+  const config = { duration: 3300, desktopCount: 190, mobileCount: 105, speed: 1, maxDpr: 2 };
+  const stage = document.getElementById('stage'), world = document.getElementById('world'), cover = document.getElementById('cover'), replay = document.getElementById('replay');
+  const canvas = cover.querySelector('canvas'), ctx = canvas.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)'), embed = document.documentElement.classList.contains('embed');
+  let w=0,h=0,particles=[],raf=0,elapsed=0,last=0,active=false,visible=true,pending=false;
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  // Pre-render optical rims at several focus depths, avoiding per-frame gradients.
+  const sprites = [0,1,2].map(depth=>{
+    const c=document.createElement('canvas'); c.width=c.height=128;
+    const g=c.getContext('2d'); g.translate(64,64); const r=47;
+    if(depth) g.filter='blur('+ (depth===1?1.5:4)+'px)';
+    const lens=g.createRadialGradient(-10,-13,4,0,0,r);
+    lens.addColorStop(0,'rgba(255,255,255,.06)'); lens.addColorStop(.65,'rgba(225,243,249,.08)'); lens.addColorStop(.86,'rgba(150,187,207,.23)'); lens.addColorStop(.95,'rgba(255,255,255,.8)'); lens.addColorStop(1,'rgba(150,187,207,.34)');
+    g.fillStyle=lens;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();
+    const rim=g.createLinearGradient(-r,-r,r,r);rim.addColorStop(0,'rgba(255,255,255,.95)');rim.addColorStop(.45,'rgba(181,213,230,.44)');rim.addColorStop(.72,'rgba(213,196,231,.65)');rim.addColorStop(1,'rgba(255,255,255,.95)');
+    g.strokeStyle=rim;g.lineWidth=2;g.stroke();
+    g.beginPath();g.ellipse(-2,-2,r-5,r-5,0,3.55,4.9);g.strokeStyle='rgba(255,255,255,.96)';g.lineWidth=4;g.lineCap='round';g.stroke();
+    g.beginPath();g.arc(0,0,r-4,.4,1.65);g.strokeStyle='rgba(199,229,240,.7)';g.lineWidth=2;g.stroke();
+    return c;
+  });
+  function resize(){ const b=stage.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,config.maxDpr); w=b.width;h=b.height;canvas.width=Math.max(1,Math.round(w*d));canvas.height=Math.max(1,Math.round(h*d));if(ctx)ctx.setTransform(d,0,0,d,0,0); }
+  function canRun(){return visible&&!document.hidden&&!reduce.matches;}
+  function frame(now){
+    raf=0;if(!active||!canRun())return;
+    elapsed+=last?Math.min(now-last,40):0;last=now;
+    const t=elapsed/1000;ctx.clearRect(0,0,w,h);
+    for(const p of particles){
+      const age=t-p.delay;if(age<0)continue;
+      const y=p.y*h-age*p.v*h*config.speed;
+      const x=p.x*w+Math.sin(age*p.freq+p.phase)*p.drift;
+      const alpha=Math.min(1,age*7)*Math.max(0,Math.min(1,(config.duration/1000-t)*2))*p.alpha;
+      if(y < -p.r*2 || y>h+p.r*2 || alpha<=0)continue;
+      const size=p.r*2.72;ctx.globalAlpha=alpha;
+      ctx.drawImage(sprites[p.depth],x-size/2,y-size/2,size,size);
     }
-    world.classList.remove('settling');
-    cover.classList.remove('go');
-    void cover.offsetWidth;
-    world.classList.add('settling');
-    cover.classList.add('go');
+    ctx.globalAlpha=1;
+    if(elapsed<config.duration)raf=requestAnimationFrame(frame);else{active=false;ctx.clearRect(0,0,w,h);cover.classList.remove('go');}
   }
-
-  replay.addEventListener('click', play);
-  play();
-  if (embed && !reduce) setInterval(play, 9000);
+  function play(){
+    cancelAnimationFrame(raf);raf=0;active=false;last=0;elapsed=0;
+    world.classList.remove('settling','still');cover.classList.remove('go');
+    resize();if(ctx)ctx.clearRect(0,0,w,h);
+    if(reduce.matches||!ctx){world.classList.add('still');pending=false;return;}
+    if(!canRun()){pending=true;world.classList.add('still');return;}
+    pending=false;
+    particles=Array.from({length:w<600?config.mobileCount:config.desktopCount},(_,i)=>{
+      const depth=Math.random()<.18?2:Math.random()<.3?1:0;
+      return {x:rand(-.04,1.04),y:i%4===0?rand(.12,1.08):rand(.82,1.48),delay:i%4===0?rand(0,.17):rand(0,.8),v:rand(.45,.95),r:rand(3,w<600?25:39)*(depth===2?1.35:1),depth,alpha:rand(.35,.95),freq:rand(1.4,3.2),phase:rand(0,6.28),drift:rand(5,34)};
+    });
+    void cover.offsetWidth;world.classList.add('settling');cover.classList.add('go');active=true;raf=requestAnimationFrame(frame);
+  }
+  function sync(){
+    stage.classList.toggle('paused',!canRun());
+    if(reduce.matches){play();return;}
+    if(!canRun()){cancelAnimationFrame(raf);raf=0;last=0;}
+    else if(pending)play();
+    else if(active&&!raf)raf=requestAnimationFrame(frame);
+  }
+  if('IntersectionObserver' in window){visible=false;new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:0}).observe(stage);}
+  document.addEventListener('visibilitychange',sync);
+  reduce.addEventListener('change',()=>{play();sync();});
+  if('ResizeObserver' in window)new ResizeObserver(resize).observe(stage);
+  else window.addEventListener('resize',resize);
+  replay.addEventListener('click',play);
+  play();sync();if(embed)setInterval(()=>{if(canRun()&&!active)play();},9000);
 })();
 </script>
 </body>
